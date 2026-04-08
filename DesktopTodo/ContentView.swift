@@ -1,24 +1,28 @@
-//
-//  ContentView.swift
-//  DesktopTodo
-//
-//  Created by 彭远洋 on 2026/4/7.
-//
-
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
-}
+    @ObservedObject var store: TodoStore
 
-#Preview {
-    ContentView()
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("四象限 Todo")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.primary)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                QuadrantView(quadrant: .doFirst, store: store)
+                QuadrantView(quadrant: .schedule, store: store)
+                QuadrantView(quadrant: .delegate, store: store)
+                QuadrantView(quadrant: .eliminate, store: store)
+            }
+            .padding(8)
+        }
+        .background(.ultraThinMaterial)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
 }

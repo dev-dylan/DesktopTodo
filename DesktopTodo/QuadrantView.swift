@@ -1,10 +1,14 @@
 import SwiftUI
 
+private let todoDateFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "MM-dd HH:mm"
+    return f
+}()
+
 struct QuadrantView: View {
     let quadrant: Quadrant
     @ObservedObject var store: TodoStore
-    @State private var isAdding = false
-    @State private var newTitle = ""
 
     var items: [TodoItem] {
         store.items(for: quadrant).sorted { !$0.isCompleted && $1.isCompleted }
@@ -18,12 +22,6 @@ struct QuadrantView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.white)
                 Spacer()
-                Button(action: { isAdding = true }) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.white.opacity(0.7))
-                }
-                .buttonStyle(.plain)
             }
 
             Divider().background(Color.white.opacity(0.2))
@@ -33,25 +31,10 @@ struct QuadrantView: View {
                 TodoRowView(item: item, store: store)
             }
 
-            // Inline add
-            if isAdding {
-                HStack(spacing: 6) {
-                    Circle()
-                        .stroke(Color.white.opacity(0.4), lineWidth: 1)
-                        .frame(width: 14, height: 14)
-                    TextField("新任务...", text: $newTitle)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12))
-                        .foregroundColor(.white)
-                        .onSubmit { commitAdd() }
-                }
-                .onExitCommand { cancelAdd() }
-            }
-
             Spacer(minLength: 0)
         }
         .padding(10)
-        .frame(minHeight: 260) // header(~30) + divider(1) + 10行(×20) + padding(~29)
+        .frame(minHeight: 260)
         .background(quadrantBackground)
         .cornerRadius(10)
     }
@@ -59,17 +42,6 @@ struct QuadrantView: View {
     private var quadrantBackground: some View {
         RoundedRectangle(cornerRadius: 10)
             .fill(Color.white.opacity(0.07))
-    }
-
-    private func commitAdd() {
-        let t = newTitle.trimmingCharacters(in: .whitespaces)
-        if !t.isEmpty { store.add(title: t, quadrant: quadrant) }
-        cancelAdd()
-    }
-
-    private func cancelAdd() {
-        newTitle = ""
-        isAdding = false
     }
 }
 
@@ -100,6 +72,11 @@ struct TodoRowView: View {
                 .lineLimit(1)
 
             Spacer()
+
+            Text(todoDateFormatter.string(from: item.createdAt))
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.3))
+                .lineLimit(1)
 
             Button(action: { store.delete(item) }) {
                 Image(systemName: "xmark")

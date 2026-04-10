@@ -1,14 +1,29 @@
 import SwiftUI
 import AppKit
 
+struct WindowAccessor: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            if let window = view.window {
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                window.orderOut(nil)
+            }
+        }
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 @main
 struct DesktopTodoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        // 保留一个空 WindowGroup 满足 SwiftUI 要求，实际窗口由 AppDelegate 管理
         WindowGroup {
             Color.clear.frame(width: 0, height: 0)
+                .background(WindowAccessor())
         }
     }
 }
@@ -16,21 +31,47 @@ struct DesktopTodoApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate {
     let store = TodoStore()
     var overlayWindows: [NSWindow] = []
+    var statusItem: NSStatusItem?
+    var popover: NSPopover?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 隐藏 SwiftUI 默认窗口
+        setupStatusItem()
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             NSApp.windows.first?.orderOut(nil)
             self.setupOverlayWindows()
         }
 
-        // 监听屏幕变化（插拔显示器）
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
+    }
+
+    func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = statusItem?.button {
+            button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "Todo")
+            button.action = #selector(togglePopover)
+            button.target = self
+        }
+
+        let p = NSPopover()
+        p.contentSize = NSSize(width: 280, height: 180)
+        p.behavior = .transient
+        p.contentViewController = NSHostingController(rootView: AddTodoView(store: store))
+        popover = p
+    }
+
+    @objc func togglePopover() {
+        guard let button = statusItem?.button, let p = popover else { return }
+        if p.isShown {
+            p.performClose(nil)
+        } else {
+            p.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
     }
 
     @objc func screensChanged() {
@@ -72,7 +113,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-// 透明区域鼠标穿透，有内容区域正常响应
 class TransparentWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }

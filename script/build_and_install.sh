@@ -15,9 +15,9 @@ EOF
 }
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECT_PATH="$ROOT_DIR/DesktopTodo.xcodeproj"
-SCHEME="DesktopTodo"
-APP_NAME="DesktopTodo"
+PROJECT_PATH="$ROOT_DIR/DT2DoMac.xcodeproj"
+SCHEME="DT2DoMac"
+APP_NAME="DT2DoMac"
 CONFIGURATION="Release"
 OPEN_AFTER_INSTALL=0
 INSTALL_DIR="${INSTALL_DIR:-/Applications}"

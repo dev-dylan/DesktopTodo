@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		56E053BD2F85268C004786BE /* DesktopTodo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DesktopTodo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		56E053BD2F85268C004786BE /* DT2DoMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DT2DoMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		56E053BF2F85268C004786BE /* DesktopTodo */ = {
+		56E053BF2F85268C004786BE /* DT2Do */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = DesktopTodo;
+			path = DT2Do;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,7 +32,7 @@
 		56E053B42F85268C004786BE = {
 			isa = PBXGroup;
 			children = (
-				56E053BF2F85268C004786BE /* DesktopTodo */,
+				56E053BF2F85268C004786BE /* DT2Do */,
 				56E053BE2F85268C004786BE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +40,7 @@
 		56E053BE2F85268C004786BE /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				56E053BD2F85268C004786BE /* DesktopTodo.app */,
+				56E053BD2F85268C004786BE /* DT2DoMac.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		56E053BC2F85268C004786BE /* DesktopTodo */ = {
+		56E053BC2F85268C004786BE /* DT2DoMac */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 56E053C82F85268E004786BE /* Build configuration list for PBXNativeTarget "DesktopTodo" */;
+			buildConfigurationList = 56E053C82F85268E004786BE /* Build configuration list for PBXNativeTarget "DT2DoMac" */;
 			buildPhases = (
 				56E053B92F85268C004786BE /* Sources */,
 				56E053BA2F85268C004786BE /* Frameworks */,
@@ -61,13 +61,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				56E053BF2F85268C004786BE /* DesktopTodo */,
+				56E053BF2F85268C004786BE /* DT2Do */,
 			);
-			name = DesktopTodo;
+			name = DT2DoMac;
 			packageProductDependencies = (
 			);
-			productName = DesktopTodo;
-			productReference = 56E053BD2F85268C004786BE /* DesktopTodo.app */;
+			productName = DT2DoMac;
+			productReference = 56E053BD2F85268C004786BE /* DT2DoMac.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 56E053B82F85268C004786BE /* Build configuration list for PBXProject "DesktopTodo" */;
+			buildConfigurationList = 56E053B82F85268C004786BE /* Build configuration list for PBXProject "DT2DoMac" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				56E053BC2F85268C004786BE /* DesktopTodo */,
+				56E053BC2F85268C004786BE /* DT2DoMac */,
 			);
 		};
 /* End PBXProject section */
@@ -250,7 +250,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = DesktopTodo/DesktopTodo.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DT2Do/DT2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -260,13 +260,14 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = DT2Do;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = xxx.DesktopTodo;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhizhi.DT2DoMac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -283,7 +284,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = DesktopTodo/DesktopTodo.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DT2Do/DT2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -293,13 +294,14 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = DT2Do;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = xxx.DesktopTodo;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhizhi.DT2DoMac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -314,7 +316,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		56E053B82F85268C004786BE /* Build configuration list for PBXProject "DesktopTodo" */ = {
+		56E053B82F85268C004786BE /* Build configuration list for PBXProject "DT2DoMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				56E053C62F85268E004786BE /* Debug */,
@@ -323,7 +325,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		56E053C82F85268E004786BE /* Build configuration list for PBXNativeTarget "DesktopTodo" */ = {
+		56E053C82F85268E004786BE /* Build configuration list for PBXNativeTarget "DT2DoMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				56E053C92F85268E004786BE /* Debug */,

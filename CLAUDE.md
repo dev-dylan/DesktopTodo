@@ -1,12 +1,12 @@
-# DesktopTodo
+# DT2Do Mac
 
 macOS 桌面四象限 Todo 应用，基于 SwiftUI + AppKit。
 
 ## 项目结构
 
 ```
-DesktopTodo/
-├── DesktopTodoApp.swift   # 入口、AppDelegate、窗口管理
+DT2Do/
+├── DT2DoMacApp.swift # 入口、AppDelegate、窗口管理
 ├── ContentView.swift      # 主界面：标题 + 四象限网格
 ├── QuadrantView.swift     # 单个象限视图 + 行视图 TodoRowView
 ├── Models.swift           # TodoItem 数据模型、Quadrant 枚举
@@ -37,7 +37,7 @@ DesktopTodo/
 
 ## 协作约定
 
-- 当用户明确说“提交代码”时，除了执行提交流程，还要将本次构建产物 `DesktopTodo.app` 直接复制到 `/Applications`
+- 当用户明确说“提交代码”时，除了执行提交流程，还要将本次构建产物 `DT2DoMac.app` 直接复制到 `/Applications`
 - 如果构建或复制失败，需要明确说明失败原因，不能跳过这一步
 
 ## 待解决

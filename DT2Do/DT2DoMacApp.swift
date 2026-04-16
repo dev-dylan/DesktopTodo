@@ -17,7 +17,7 @@ struct WindowAccessor: NSViewRepresentable {
 }
 
 @main
-struct DesktopTodoApp: App {
+struct DT2DoMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
@@ -53,7 +53,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "Todo")
+            button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "DT2DoMac")
             button.action = #selector(togglePopover)
             button.target = self
         }

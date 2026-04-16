@@ -6,6 +6,27 @@ class TodoStore: ObservableObject {
 
     private let saveKey = "todo_items"
     private let kvStore = NSUbiquitousKeyValueStore.default
+    private let importedSeedTasks: [(title: String, quadrant: Quadrant, isCompleted: Bool)] = [
+        ("可以修改任务的象限", .schedule, false),
+        ("统计 S 系列产品的续航时间", .schedule, false),
+        ("S6 日语文案适配", .schedule, false),
+        ("S6 实时转写结果展示", .schedule, false),
+        ("S6 忘记密码功能兜底", .schedule, false),
+        ("S6 需要适配 AI 总结，调用豆包模型", .schedule, false),
+        ("做一个快速查看 sbe 或者 opus 时长的工具", .schedule, true),
+        ("S6 转写切换 1.5B 大模型", .schedule, true),
+        ("添加过的任务支持修改内容", .schedule, true),
+        ("任务拖拽按照新到旧排序", .schedule, true),
+        ("S6 相同音频，不同模型转写能力对比", .schedule, false),
+        ("S6 海外版 OAT 现网回归", .schedule, false),
+        ("不同型号转写模型版本", .schedule, false),
+        ("研究院个人词库版本跟踪（谢云飞）", .schedule, false),
+        ("S6 说明书添加引导文本，UI 中添加展示", .schedule, false),
+        ("确认 S 系列需求排期和内容", .schedule, false),
+        ("评估贴纸和修改说明书哪个成本高？快速决策", .schedule, true),
+        ("确认国内版本转写模型和日本转写模型是什么", .schedule, true),
+        ("统计 S 系列产品的续航时间", .schedule, true),
+    ]
 
     init() {
         // 先尝试从 iCloud 同步最新数据
@@ -75,21 +96,33 @@ class TodoStore: ObservableObject {
         UserDefaults.standard.set(data, forKey: saveKey)
     }
 
+    private func cacheLocalCopy(_ items: [TodoItem]) {
+        guard let data = try? JSONEncoder().encode(items) else { return }
+        UserDefaults.standard.set(data, forKey: saveKey)
+    }
+
     private func decodeItems(from data: Data?) -> [TodoItem]? {
         guard let data else { return nil }
         return try? JSONDecoder().decode([TodoItem].self, from: data)
     }
 
-    private func isSampleData(_ list: [TodoItem]) -> Bool {
-        let sampleTitles: Set<String> = [
-            "修复线上 Bug",
-            "回复重要邮件",
-            "阅读技术文档",
-            "整理代码结构",
-            "安排团队会议",
-            "整理桌面文件",
-        ]
-        return list.count == 6 && Set(list.map(\.title)) == sampleTitles
+    private func makeImportedSeedItems() -> [TodoItem] {
+        let baseDate = Date()
+        let total = importedSeedTasks.count
+
+        return importedSeedTasks.enumerated().map { index, task in
+            TodoItem(
+                title: task.title,
+                quadrant: task.quadrant,
+                isCompleted: task.isCompleted,
+                createdAt: baseDate.addingTimeInterval(TimeInterval(total - index))
+            )
+        }
+    }
+
+    private func replaceWithImportedSeedItems() {
+        items = makeImportedSeedItems()
+        save()
     }
 
     private func load() {
@@ -97,20 +130,15 @@ class TodoStore: ObservableObject {
         let localItems = decodeItems(from: UserDefaults.standard.data(forKey: saveKey))
 
         if let iCloudItems, let localItems {
-            if isSampleData(iCloudItems) && !isSampleData(localItems) {
-                items = localItems
-                print("⚠️ TodoStore.load(): 检测到 iCloud 为示例数据，回退本地 \(localItems.count) 条")
-                save() // 回写到 iCloud，修复脏数据
-                return
-            }
-
             items = iCloudItems
+            cacheLocalCopy(iCloudItems)
             print("✅ TodoStore.load(): 成功加载 iCloud \(iCloudItems.count) 条任务")
             return
         }
 
         if let iCloudItems {
             items = iCloudItems
+            cacheLocalCopy(iCloudItems)
             print("✅ TodoStore.load(): 成功加载 iCloud \(iCloudItems.count) 条任务")
             return
         }
@@ -125,14 +153,6 @@ class TodoStore: ObservableObject {
     }
 
     private func insertSamples() {
-        items = [
-            TodoItem(title: "修复线上 Bug", quadrant: .doFirst),
-            TodoItem(title: "回复重要邮件", quadrant: .doFirst),
-            TodoItem(title: "阅读技术文档", quadrant: .schedule),
-            TodoItem(title: "整理代码结构", quadrant: .schedule),
-            TodoItem(title: "安排团队会议", quadrant: .delegate),
-            TodoItem(title: "整理桌面文件", quadrant: .eliminate),
-        ]
-        save()
+        replaceWithImportedSeedItems()
     }
 }

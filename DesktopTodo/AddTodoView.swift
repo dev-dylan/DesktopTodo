@@ -26,15 +26,15 @@ struct AddTodoView: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(Quadrant.allCases, id: \.self) { q in
                     Button(action: { quadrant = q }) {
-                        Text(q.emoji + " " + q.title)
-                            .font(.system(size: 12))
+                        Text(q.title)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 5)
-                            .background(quadrant == q ? Color.accentColor.opacity(0.2) : Color.secondary.opacity(0.1))
+                            .background(quadrant == q ? q.accentColor.opacity(0.18) : Color.secondary.opacity(0.1))
                             .cornerRadius(6)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .stroke(quadrant == q ? Color.accentColor : Color.clear, lineWidth: 1)
+                                    .stroke(quadrant == q ? q.accentColor : Color.clear, lineWidth: 1)
                             )
                     }
                     .buttonStyle(.plain)

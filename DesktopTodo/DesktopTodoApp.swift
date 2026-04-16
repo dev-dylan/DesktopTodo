@@ -93,7 +93,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let width = screenFrame.width * 0.6
         let height = screenFrame.height * 0.6
         let x = screenFrame.midX - width / 2
-        let y = screenFrame.midY - height / 2
+        let y = screenFrame.midY - height / 2 + screenFrame.height * 0.08
         let windowFrame = CGRect(x: x, y: y, width: width, height: height)
 
         let window = TransparentWindow(

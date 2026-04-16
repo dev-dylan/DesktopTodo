@@ -66,6 +66,7 @@ struct ManageView: View {
     @State private var selectedQuadrant: Quadrant = .doFirst
     @State private var editingItemID: UUID? = nil
     @State private var editingText: String = ""
+    @State private var editingQuadrant: Quadrant = .doFirst
     @Environment(\.dismiss) private var dismiss
 
     var items: [TodoItem] {
@@ -134,11 +135,23 @@ struct ManageView: View {
                             .buttonStyle(.plain)
 
                             if editingItemID == item.id {
-                                TextField("任务内容", text: $editingText, onCommit: {
-                                    commitEdit(item: item)
-                                })
-                                .textFieldStyle(.plain)
-                                .font(.system(size: 13))
+                                VStack(alignment: .leading, spacing: 8) {
+                                    TextField("任务内容", text: $editingText, onCommit: {
+                                        commitEdit(item: item)
+                                    })
+                                    .textFieldStyle(.plain)
+                                    .font(.system(size: 13))
+
+                                    Picker("所属象限", selection: $editingQuadrant) {
+                                        ForEach(Quadrant.allCases, id: \.self) { quadrant in
+                                            Text(quadrant.title).tag(quadrant)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.menu)
+                                    .controlSize(.small)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             } else {
                                 Text(item.title)
                                     .font(.system(size: 13))
@@ -148,8 +161,7 @@ struct ManageView: View {
                                     .contentShape(Rectangle())
                                     .onTapGesture {
                                         guard !item.isCompleted else { return }
-                                        editingItemID = item.id
-                                        editingText = item.title
+                                        startEditing(item)
                                     }
                             }
 
@@ -181,9 +193,16 @@ struct ManageView: View {
     private func commitEdit(item: TodoItem) {
         let t = editingText.trimmingCharacters(in: .whitespaces)
         if !t.isEmpty {
-            store.update(item, title: t)
+            store.update(item, title: t, quadrant: editingQuadrant)
         }
         editingItemID = nil
         editingText = ""
+        editingQuadrant = .doFirst
+    }
+
+    private func startEditing(_ item: TodoItem) {
+        editingItemID = item.id
+        editingText = item.title
+        editingQuadrant = item.quadrant
     }
 }

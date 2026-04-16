@@ -71,9 +71,12 @@ class TodoStore: ObservableObject {
         }
     }
 
-    func update(_ item: TodoItem, title: String) {
+    func update(_ item: TodoItem, title: String, quadrant: Quadrant? = nil) {
         if let idx = items.firstIndex(where: { $0.id == item.id }) {
             items[idx].title = title
+            if let quadrant {
+                items[idx].quadrant = quadrant
+            }
             save()
         }
     }
@@ -128,13 +131,6 @@ class TodoStore: ObservableObject {
     private func load() {
         let iCloudItems = decodeItems(from: kvStore.data(forKey: saveKey))
         let localItems = decodeItems(from: UserDefaults.standard.data(forKey: saveKey))
-
-        if let iCloudItems, let localItems {
-            items = iCloudItems
-            cacheLocalCopy(iCloudItems)
-            print("✅ TodoStore.load(): 成功加载 iCloud \(iCloudItems.count) 条任务")
-            return
-        }
 
         if let iCloudItems {
             items = iCloudItems

@@ -17,7 +17,8 @@ EOF
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT_PATH="$ROOT_DIR/DT2DoMac.xcodeproj"
 SCHEME="DT2DoMac"
-APP_NAME="DT2DoMac"
+APP_NAME="DT2Do"
+APP_BUNDLE_ID="com.zhizhi.DT2DoMac"
 CONFIGURATION="Release"
 OPEN_AFTER_INSTALL=0
 INSTALL_DIR="${INSTALL_DIR:-/Applications}"
@@ -56,25 +57,41 @@ echo "Scheme: $SCHEME"
 echo "Configuration: $CONFIGURATION"
 echo "Install destination: $INSTALL_APP"
 
-stop_running_app() {
-  if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
-    echo "Stopping running $APP_NAME..."
-    osascript -e "tell application \"$APP_NAME\" to quit" >/dev/null 2>&1 || true
-
-    for _ in {1..10}; do
-      if ! pgrep -x "$APP_NAME" >/dev/null 2>&1; then
-        break
-      fi
-      sleep 0.5
-    done
-
-    if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
-      pkill -x "$APP_NAME" >/dev/null 2>&1 || true
-    fi
-  fi
+is_app_running() {
+  pgrep -x "$APP_NAME" >/dev/null 2>&1
 }
 
-stop_running_app
+stop_running_app() {
+  if ! is_app_running; then
+    return 0
+  fi
+
+  echo "Stopping running $APP_NAME before install..."
+  osascript -e "tell application id \"$APP_BUNDLE_ID\" to quit" >/dev/null 2>&1 || \
+    osascript -e "tell application \"$APP_NAME\" to quit" >/dev/null 2>&1 || true
+
+  for _ in {1..20}; do
+    if ! is_app_running; then
+      echo "$APP_NAME stopped gracefully."
+      return 0
+    fi
+    sleep 0.5
+  done
+
+  echo "$APP_NAME is still running, forcing it to quit..."
+  pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+
+  for _ in {1..10}; do
+    if ! is_app_running; then
+      echo "$APP_NAME stopped after force quit."
+      return 0
+    fi
+    sleep 0.5
+  done
+
+  echo "Failed to stop running app: $APP_NAME" >&2
+  exit 1
+}
 
 echo "Building $APP_NAME..."
 /usr/bin/xcodebuild \
@@ -89,6 +106,8 @@ if [[ ! -d "$BUILT_APP" ]]; then
   echo "Build succeeded but app bundle was not found at: $BUILT_APP" >&2
   exit 1
 fi
+
+stop_running_app
 
 echo "Installing app to $INSTALL_DIR..."
 mkdir -p "$INSTALL_DIR"

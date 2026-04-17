@@ -1,0 +1,48 @@
+# DT2Do Mac
+
+macOS 桌面四象限 Todo 应用，基于 SwiftUI + AppKit。
+
+## 项目结构
+
+```
+DT2Do/
+├── DT2DoMacApp.swift # 入口、AppDelegate、窗口管理
+├── ContentView.swift      # 主界面：标题 + 四象限网格
+├── QuadrantView.swift     # 单个象限视图 + 行视图 TodoRowView
+├── Models.swift           # TodoItem 数据模型、Quadrant 枚举
+└── TodoStore.swift        # 状态管理，UserDefaults 持久化
+```
+
+## 架构设计
+
+- `AppDelegate` 手动创建 `NSWindow`，不使用 SwiftUI WindowGroup 管理窗口
+- `TodoStore` 在 AppDelegate 中单例创建，通过 `@ObservedObject` 传入各视图（多屏共享同一数据）
+- 每个屏幕创建独立的 `TransparentWindow`，监听 `NSApplication.didChangeScreenParametersNotification` 响应插拔显示器
+
+## 窗口配置
+
+- 层级：`CGWindowLevelForKey(.desktopWindow) + 1`，在桌面壁纸上方、所有应用窗口下方
+- 无边框透明：`styleMask = [.borderless]`，`isOpaque = false`，`backgroundColor = .clear`
+- 尺寸：屏幕 60%，居中显示
+- `collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]`，所有 Space 可见
+
+## 当前状态
+
+- [x] 四象限布局，毛玻璃背景
+- [x] 多屏支持，数据共享
+- [x] 窗口居中，占屏幕 60%
+- [x] 每象限预留 10 条任务高度（minHeight: 260）
+- [x] 任务持久化（UserDefaults）
+- [ ] 编辑交互待定（窗口在最底层无法获取键盘焦点，需要另行设计）
+
+## 协作约定
+
+- 与用户协作时，默认始终使用中文回复；只有用户明确要求其他语言时才切换
+- 当用户明确说“提交代码”时，除了执行提交流程，还要运行 `script/build_and_install.sh`，将本次构建产物 `DT2Do.app` 直接复制到 `/Applications`
+- 复制前如果检测到当前 `DT2Do.app` 正在运行，需要先正常退出；若未退出，再强制关闭后再复制
+- 如果构建或复制失败，需要明确说明失败原因，不能跳过这一步
+
+## 待解决
+
+- 窗口在桌面层级时按钮/输入框无法交互，编辑入口需要设计（如菜单栏、独立编辑窗口等）
+- SourceKit 报的 "Cannot find type in scope" 均为误报，同 target 编译正常

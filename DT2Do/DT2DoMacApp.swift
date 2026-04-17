@@ -53,7 +53,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "DT2DoMac")
+            button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "DT2Do")
             button.action = #selector(togglePopover)
             button.target = self
         }

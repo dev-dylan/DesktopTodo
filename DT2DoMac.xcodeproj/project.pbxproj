@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		56E053BD2F85268C004786BE /* DT2DoMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DT2DoMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		56E053BD2F85268C004786BE /* DT2Do.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DT2Do.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -40,7 +40,7 @@
 		56E053BE2F85268C004786BE /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				56E053BD2F85268C004786BE /* DT2DoMac.app */,
+				56E053BD2F85268C004786BE /* DT2Do.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -67,7 +67,7 @@
 			packageProductDependencies = (
 			);
 			productName = DT2DoMac;
-			productReference = 56E053BD2F85268C004786BE /* DT2DoMac.app */;
+			productReference = 56E053BD2F85268C004786BE /* DT2Do.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -268,7 +268,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zhizhi.DT2DoMac;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = DT2Do;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -302,7 +302,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zhizhi.DT2DoMac;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = DT2Do;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;

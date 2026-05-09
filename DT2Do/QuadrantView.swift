@@ -11,12 +11,12 @@ struct QuadrantView: View {
     @ObservedObject var store: TodoStore
 
     var items: [TodoItem] {
-        let allItems = store.items(for: quadrant).sorted { !$0.isCompleted && $1.isCompleted }
-        return Array(allItems.prefix(12))
+        let activeItems = store.items(for: quadrant).filter { !$0.isCompleted }
+        return Array(activeItems.prefix(12))
     }
 
-    var completedCount: Int {
-        items.filter { $0.isCompleted }.count
+    var activeCount: Int {
+        items.count
     }
 
     var body: some View {
@@ -35,10 +35,8 @@ struct QuadrantView: View {
             VStack(alignment: .leading, spacing: 8) {
                 header
 
-                progressBar
-
                 if items.isEmpty {
-                    Text("暂无任务")
+                    Text("暂无待办")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -65,26 +63,10 @@ struct QuadrantView: View {
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
             }
             Spacer()
-            Text("\(completedCount)/\(items.count)")
+            Text("\(activeCount) 项")
                 .font(.system(size: 10, weight: .medium, design: .rounded))
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private var progressBar: some View {
-        GeometryReader { geo in
-            let total = max(items.count, 1)
-            let ratio = CGFloat(completedCount) / CGFloat(total)
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.white.opacity(0.08))
-                    .frame(height: 6)
-                Capsule()
-                    .fill(quadrant.accentColor.opacity(0.6))
-                    .frame(width: geo.size.width * ratio, height: 6)
-            }
-        }
-        .frame(height: 6)
     }
 }
 

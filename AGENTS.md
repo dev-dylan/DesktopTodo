@@ -23,14 +23,14 @@ DT2Do/
 
 - 层级：`CGWindowLevelForKey(.desktopWindow) + 1`，在桌面壁纸上方、所有应用窗口下方
 - 无边框透明：`styleMask = [.borderless]`，`isOpaque = false`，`backgroundColor = .clear`
-- 尺寸：屏幕 60%，居中显示
+- 尺寸：与所在屏幕的 `frame` 一致，铺满整屏；内容避开菜单栏和 Dock
 - `collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]`，所有 Space 可见
 
 ## 当前状态
 
-- [x] 四象限布局，毛玻璃背景
+- [x] 四象限布局直接叠在桌面壁纸上，无面板背景和玻璃容器，文字图标带轻微阴影，分隔线浅淡且无阴影
 - [x] 多屏支持，数据共享
-- [x] 窗口居中，占屏幕 60%
+- [x] 每屏窗口铺满整个屏幕，内容避开菜单栏和 Dock
 - [x] 每象限预留 10 条任务高度（minHeight: 260）
 - [x] 任务持久化（UserDefaults）
 - [ ] 编辑交互待定（窗口在最底层无法获取键盘焦点，需要另行设计）

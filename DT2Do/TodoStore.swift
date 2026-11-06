@@ -3,11 +3,18 @@ import Combine
 
 class TodoStore: ObservableObject {
     @Published var items: [TodoItem] = []
+    @Published var panelLayout: PanelLayout {
+        didSet { preferences.set(panelLayout.rawValue, forKey: PanelLayout.preferenceKey) }
+    }
 
     private let saveKey = "todo_items"
-    private let kvStore = NSUbiquitousKeyValueStore.default
+    private let kvStore: NSUbiquitousKeyValueStore
+    private let preferences: UserDefaults
 
-    init() {
+    init(kvStore: NSUbiquitousKeyValueStore = .default, preferences: UserDefaults = .standard) {
+        self.kvStore = kvStore
+        self.preferences = preferences
+        panelLayout = PanelLayout(rawValue: preferences.string(forKey: PanelLayout.preferenceKey) ?? "") ?? .quadrants
         kvStore.synchronize()
         load()
 
@@ -30,8 +37,8 @@ class TodoStore: ObservableObject {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
-    func add(title: String, quadrant: Quadrant) {
-        let item = TodoItem(title: title, quadrant: quadrant)
+    func add(title: String, quadrant: Quadrant, scheduledDate: Date? = Date()) {
+        let item = TodoItem(title: title, quadrant: quadrant, scheduledDate: scheduledDate)
         items.append(item)
         save()
     }
@@ -43,12 +50,20 @@ class TodoStore: ObservableObject {
         }
     }
 
-    func update(_ item: TodoItem, title: String, quadrant: Quadrant? = nil) {
+    func update(_ item: TodoItem, title: String, quadrant: Quadrant? = nil, scheduledDate: Date?) {
         if let idx = items.firstIndex(where: { $0.id == item.id }) {
             items[idx].title = title
             if let quadrant {
                 items[idx].quadrant = quadrant
             }
+            items[idx].scheduledDate = scheduledDate
+            save()
+        }
+    }
+
+    func schedule(_ item: TodoItem, on date: Date?) {
+        if let idx = items.firstIndex(where: { $0.id == item.id }) {
+            items[idx].scheduledDate = date
             save()
         }
     }

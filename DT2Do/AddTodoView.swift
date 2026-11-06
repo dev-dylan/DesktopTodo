@@ -5,204 +5,175 @@ struct AddTodoView: View {
     @State private var title = ""
     @State private var quadrant: Quadrant = .doFirst
     @State private var showManage = false
+    @State private var showCalendar = false
+    @State private var hasScheduledDate = true
+    @State private var scheduledDate = Date()
+    @FocusState private var isTitleFocused: Bool
+    private let initialDate: Date?
+    private let embedded: Bool
+    private let onAdded: (() -> Void)?
+    private let onCancel: (() -> Void)?
+
+    init(store: TodoStore, initialQuadrant: Quadrant = .doFirst, initialDate: Date? = nil, embedded: Bool = false, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
+        self.store = store
+        self.initialDate = initialDate
+        self.embedded = embedded
+        self.onAdded = onAdded
+        self.onCancel = onCancel
+        _quadrant = State(initialValue: initialQuadrant)
+        _scheduledDate = State(initialValue: TaskCalendar.defaultTaskDate(on: initialDate))
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 22) {
             HStack {
-                Text("添加任务")
-                    .font(.system(size: 13, weight: .semibold))
+                Text("新建任务")
+                    .font(.system(size: 18, weight: .semibold))
                 Spacer()
                 Button(action: { showManage = true }) {
-                    Label("管理", systemImage: "list.bullet")
-                        .font(.system(size: 12))
+                    Label("管理任务", systemImage: "slider.horizontal.3")
                 }
-                .buttonStyle(.plain)
-                .foregroundColor(.accentColor)
-            }
-
-            TextField("任务内容...", text: $title)
-                .textFieldStyle(.roundedBorder)
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(Quadrant.allCases, id: \.self) { q in
-                    Button(action: { quadrant = q }) {
-                        Text(q.title)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(quadrant == q ? q.accentColor.opacity(0.18) : Color.secondary.opacity(0.1))
-                            .cornerRadius(6)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .stroke(quadrant == q ? q.accentColor : Color.clear, lineWidth: 1)
-                            )
+                .buttonStyle(TodoQuietButtonStyle())
+                .popover(isPresented: $showManage) {
+                    ManageView(store: store)
+                }
+                if let onCancel {
+                    Button(action: onCancel) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(width: 26, height: 26)
+                            .background(.white.opacity(0.08), in: Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("关闭新建任务")
                 }
             }
 
-            HStack {
-                Spacer()
-                Button("添加") {
-                    let t = title.trimmingCharacters(in: .whitespaces)
-                    guard !t.isEmpty else { return }
-                    store.add(title: t, quadrant: quadrant)
-                    title = ""
+            TextField("任务内容", text: $title, prompt: Text("接下来要做什么？").foregroundStyle(TodoStyle.secondary.opacity(0.7)))
+                .textFieldStyle(.plain)
+                .font(.system(size: 16))
+                .focused($isTitleFocused)
+                .onSubmit(addTask)
+                .padding(16)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(.white.opacity(isTitleFocused ? 0.26 : 0.10), lineWidth: 0.5)
                 }
-                .keyboardShortcut(.return, modifiers: [])
-                .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding(16)
-        .frame(width: 280)
-        .sheet(isPresented: $showManage) {
-            ManageView(store: store)
-        }
-    }
-}
+                .accessibilityLabel("任务内容")
 
-struct ManageView: View {
-    @ObservedObject var store: TodoStore
-    @State private var selectedQuadrant: Quadrant = .doFirst
-    @State private var editingItemID: UUID? = nil
-    @State private var editingText: String = ""
-    @State private var editingQuadrant: Quadrant = .doFirst
-    @Environment(\.dismiss) private var dismiss
-
-    var items: [TodoItem] {
-        store.items(for: selectedQuadrant).sorted { !$0.isCompleted && $1.isCompleted }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // 顶部栏
-            HStack {
-                Text("任务管理")
-                    .font(.system(size: 14, weight: .semibold))
-                Spacer()
-                Button("完成") { dismiss() }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.accentColor)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            Divider()
-
-            // 象限选择
-            HStack(spacing: 8) {
-                ForEach(Quadrant.allCases, id: \.self) { q in
-                    Button(action: { selectedQuadrant = q }) {
-                        VStack(spacing: 2) {
-                            Text(q.emoji)
-                                .font(.system(size: 16))
-                            Text(q.title)
-                                .font(.system(size: 10))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .background(selectedQuadrant == q ? Color.accentColor.opacity(0.15) : Color.clear)
-                        .cornerRadius(6)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(selectedQuadrant == q ? Color.accentColor : Color.clear, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            Divider()
-
-            // 任务列表
-            if items.isEmpty {
-                Spacer()
-                Text("暂无任务")
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondary)
-                Spacer()
-            } else {
-                List {
-                    ForEach(items) { item in
-                        HStack(spacing: 10) {
-                            Button(action: { store.toggle(item) }) {
-                                Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                                    .foregroundColor(item.isCompleted ? .accentColor : .secondary)
-                                    .font(.system(size: 16))
-                            }
-                            .buttonStyle(.plain)
-
-                            if editingItemID == item.id {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    TextField("任务内容", text: $editingText, onCommit: {
-                                        commitEdit(item: item)
-                                    })
-                                    .textFieldStyle(.plain)
-                                    .font(.system(size: 13))
-
-                                    Picker("所属象限", selection: $editingQuadrant) {
-                                        ForEach(Quadrant.allCases, id: \.self) { quadrant in
-                                            Text(quadrant.title).tag(quadrant)
-                                        }
-                                    }
-                                    .labelsHidden()
-                                    .pickerStyle(.menu)
-                                    .controlSize(.small)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("所属象限")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(TodoStyle.secondary)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    ForEach(Quadrant.allCases, id: \.self) { q in
+                        Button(action: { quadrant = q }) {
+                            HStack(alignment: .top, spacing: 9) {
+                                Image(systemName: q.symbol)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(q.accentColor)
+                                    .frame(width: 16, height: 17)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(q.displayTitle).font(.system(size: 12, weight: .medium))
+                                    Text(q.subtitle)
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(TodoStyle.secondary.opacity(0.8))
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                Text(item.title)
-                                    .font(.system(size: 13))
-                                    .foregroundColor(item.isCompleted ? .secondary : .primary)
-                                    .strikethrough(item.isCompleted)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        guard !item.isCompleted else { return }
-                                        startEditing(item)
-                                    }
+                                Spacer(minLength: 0)
+                                if quadrant == q {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundStyle(TodoStyle.accent)
+                                }
                             }
+                        }
+                        .buttonStyle(TaskPopupOptionStyle(isSelected: quadrant == q))
+                        .accessibilityLabel(q.displayTitle)
+                        .accessibilityValue(quadrant == q ? "已选中" : "未选中")
+                    }
+                }
+            }
 
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("安排时间", systemImage: "calendar.badge.clock")
+                        .font(.system(size: 12, weight: .medium))
+                    Spacer()
+                    Toggle("安排时间", isOn: $hasScheduledDate)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                }
+                if hasScheduledDate {
+                    Button { showCalendar.toggle() } label: {
+                        HStack {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(TodoStyle.secondary)
+                            Text(scheduledDate, format: .dateTime.month().day().weekday(.wide).locale(Locale(identifier: "zh_CN")))
+                                .font(.system(size: 13, weight: .medium))
                             Spacer()
-
-                            if editingItemID == item.id {
-                                Button("保存") { commitEdit(item: item) }
-                                    .buttonStyle(.plain)
-                                    .foregroundColor(.accentColor)
-                                    .font(.system(size: 12))
-                            } else {
-                                Button(action: { store.delete(item) }) {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 12))
-                                        .foregroundColor(.secondary)
-                                }
-                                .buttonStyle(.plain)
-                            }
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(TodoStyle.secondary)
                         }
-                        .padding(.vertical, 2)
+                        .padding(14)
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("选择任务日期")
+                    .accessibilityValue(scheduledDate.formatted(.dateTime.year().month().day()))
+                    .popover(isPresented: $showCalendar) {
+                        VStack(spacing: 16) {
+                            TaskMonthPicker(date: $scheduledDate)
+                            Button("完成") { showCalendar = false }
+                                .buttonStyle(TodoQuietButtonStyle())
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                        }
+                        .padding(22)
+                        .frame(width: 350)
+                        .modifier(TaskPopupSurface())
+                    }
+                    TaskTimeField(date: $scheduledDate)
                 }
-                .listStyle(.plain)
+            }
+
+            TaskPopupSeparator()
+            HStack {
+                Label("回车添加", systemImage: "return")
+                    .font(.system(size: 11))
+                    .foregroundStyle(TodoStyle.secondary.opacity(0.8))
+                Spacer()
+                Button(action: addTask) {
+                    Label("添加任务", systemImage: "plus")
+                }
+                .buttonStyle(TaskPopupPrimaryStyle())
+                .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .frame(width: 360, height: 480)
-    }
-
-    private func commitEdit(item: TodoItem) {
-        let t = editingText.trimmingCharacters(in: .whitespaces)
-        if !t.isEmpty {
-            store.update(item, title: t, quadrant: editingQuadrant)
+        .padding(24)
+        .frame(width: 380)
+        .modifier(TaskPopupSurface(isEnabled: !embedded))
+        .onAppear {
+            resetScheduledDate()
+            // 等弹窗挂载到窗口后再获取输入焦点。
+            DispatchQueue.main.async { isTitleFocused = true }
         }
-        editingItemID = nil
-        editingText = ""
-        editingQuadrant = .doFirst
     }
 
-    private func startEditing(_ item: TodoItem) {
-        editingItemID = item.id
-        editingText = item.title
-        editingQuadrant = item.quadrant
+    private func addTask() {
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        store.add(title: text, quadrant: quadrant, scheduledDate: hasScheduledDate ? scheduledDate : nil)
+        title = ""
+        resetScheduledDate()
+        isTitleFocused = true
+        onAdded?()
+    }
+
+    private func resetScheduledDate() {
+        hasScheduledDate = true
+        scheduledDate = TaskCalendar.defaultTaskDate(on: initialDate)
     }
 }

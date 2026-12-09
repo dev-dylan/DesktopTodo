@@ -201,6 +201,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         popover = p
     }
 
+    func interactionScreen() -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+    }
+
     @objc func toggleEditing() {
         popover?.performClose(nil)
         let quickAddPrevious = quickAddPreviousApplication
@@ -209,9 +213,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             finishEditing()
             return
         }
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
-            ?? NSScreen.main
-        guard let screen,
+        guard let screen = interactionScreen(),
               let window = editingWindow ?? overlayWindows.first(where: { $0.belongs(to: screen) }) else { return }
         if editingWindow == nil {
             let frontmost = NSWorkspace.shared.frontmostApplication
@@ -231,7 +233,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             quickAddWindow.makeKeyAndOrderFront(nil)
             return
         }
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main else { return }
+        guard let screen = interactionScreen() else { return }
         let frontmost = NSWorkspace.shared.frontmostApplication
         quickAddPreviousApplication = frontmost?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : frontmost
         let window = QuickAddPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -240,8 +242,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.appearance = NSAppearance(named: .darkAqua)
-        window.level = .floating
         window.isFloatingPanel = true
+        // 快速新建始终高于置顶的编辑面板。
+        window.level = .modalPanel
         window.hidesOnDeactivate = false
         // 接收输入时保留前台应用，才能留在其他应用的全屏 Space。
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .canJoinAllApplications]
@@ -492,7 +495,7 @@ class TransparentWindow: NSWindow, NSWindowDelegate {
         ignoresMouseEvents = !isEditing
         if isEditing {
             editingState.isEditing = true
-            level = .normal
+            level = .floating
             showGlass(true)
         }
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]

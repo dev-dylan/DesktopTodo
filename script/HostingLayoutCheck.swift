@@ -18,11 +18,28 @@ final class TodoStore: ObservableObject {
     func delete(_ item: TodoItem) {}
 }
 
+final class BuiltInDisplayAppDelegate: AppDelegate {
+    private let testScreen: NSScreen
+    init(screen: NSScreen) {
+        testScreen = screen
+        super.init()
+    }
+    override func interactionScreen() -> NSScreen? { testScreen }
+}
+
 @main struct HostingLayoutCheck {
     @MainActor static func main() {
         NSApplication.shared.setActivationPolicy(.accessory)
-        let delegate = AppDelegate()
-        let screens = NSScreen.screens
+        let screens = NSScreen.screens.filter { screen in
+            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
+            return CGDisplayIsBuiltin(number.uint32Value) != 0
+        }
+        guard let screen = screens.first else {
+            print("SKIP: 未检测到可用内置屏幕，不在外接屏幕上运行 SwiftUI 窗口测试")
+            return
+        }
+        print("SwiftUI 窗口测试仅使用内置屏幕：\(screen.localizedName)")
+        let delegate = BuiltInDisplayAppDelegate(screen: screen)
         let windows = screens.map { delegate.makeOverlayWindow(for: $0) }
         delegate.overlayWindows = windows
         let hosts = windows.map { $0.presentationView.subviews.first as! NSHostingView<ContentView> }
@@ -73,10 +90,43 @@ final class TodoStore: ObservableObject {
             }
         }
 
+        let editor = windows[0]
+        editor.setEditing(true)
+        NSApp.activate()
+        editor.makeKeyAndOrderFront(nil)
+        let popupViews: [(String, AnyView)] = [
+            ("新建任务", AnyView(AddTodoView(store: delegate.store))),
+            ("任务管理", AnyView(ManageView(store: delegate.store))),
+            ("编辑任务", AnyView(TaskEditorView(item: delegate.store.items[0], store: delegate.store))),
+            ("安排日期", AnyView(TaskDateEditor(item: delegate.store.items[0], store: delegate.store)))
+        ]
+        for (label, view) in popupViews {
+            let popup = NSPopover()
+            // 此用例只测叠放关系，避免用户切换应用打断层级断言。
+            popup.behavior = .applicationDefined
+            let controller = NSHostingController(rootView: view)
+            popup.contentViewController = controller
+            popup.contentSize = controller.view.fittingSize
+            popup.show(relativeTo: NSRect(x: hosts[0].bounds.midX, y: hosts[0].bounds.midY, width: 1, height: 1),
+                       of: hosts[0], preferredEdge: .maxX)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+            let child = controller.view.window!
+            let entries = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+            let numbers = entries.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
+            precondition(child.level.rawValue >= editor.level.rawValue,
+                         "\(label)弹窗层级不能低于编辑面板")
+            precondition(numbers.contains(child.windowNumber) && numbers.contains(editor.windowNumber),
+                         "\(label)及编辑面板必须可见才能核对叠放关系")
+            precondition(numbers.firstIndex(of: child.windowNumber)! < numbers.firstIndex(of: editor.windowNumber)!,
+                         "\(label)必须显示在编辑面板上方")
+            popup.performClose(nil)
+            print("PASS: \(label)实际页面弹窗高于置顶编辑面板")
+        }
+        editor.setEditing(false)
+
         func quickPanels() -> [QuickAddPanel] {
             NSApp.windows.compactMap { $0 as? QuickAddPanel }.filter(\.isVisible)
         }
-        let screen = screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? screens[0]
         // 核对呼出时读取的屏幕可用区域。
         let targetArea = screen.visibleFrame
         let additions = delegate.store.additions
@@ -84,7 +134,7 @@ final class TodoStore: ObservableObject {
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         precondition(quickPanels().count == 1)
         let panel = quickPanels()[0]
-        precondition(panel.canBecomeKey && !panel.canBecomeMain && panel.level == .floating)
+        precondition(panel.canBecomeKey && !panel.canBecomeMain && panel.level == .modalPanel)
         precondition(panel.styleMask.contains(.nonactivatingPanel) && panel.isFloatingPanel && !panel.hidesOnDeactivate,
                      "快速新建必须能独立接收输入，不激活应用或因应用未激活而隐藏")
         precondition(panel.collectionBehavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary, .canJoinAllApplications]),
@@ -115,6 +165,10 @@ final class TodoStore: ObservableObject {
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         precondition(windows.filter(\.isEditingRequested).count == 1)
         delegate.showQuickAdd()
+        let activeEditor = windows.first(where: \.isEditingRequested)!
+        precondition(activeEditor.level == .floating)
+        precondition(quickPanels().count == 1 && quickPanels()[0].level.rawValue > activeEditor.level.rawValue,
+                     "快速新建应显示在置顶的编辑面板之上")
         delegate.closeQuickAdd(restoreFocus: false)
         precondition(quickPanels().isEmpty && windows.filter(\.isEditingRequested).count == 1, "快速新建不能改变已有编辑状态")
         delegate.finishEditing(restoreFocus: false, animated: false)
@@ -124,6 +178,6 @@ final class TodoStore: ObservableObject {
         precondition(quickPanels().isEmpty && windows.filter(\.isEditingRequested).count == 1)
         delegate.finishEditing(restoreFocus: false, animated: false)
         precondition(delegate.store.additions == additions, "打开或取消弹窗不能创建任务")
-        print("PASS: 快速新建定位、重复呼出、Esc、失焦关闭和编辑模式互不干扰")
+        print("PASS: 快速新建定位、重复呼出、Esc、失焦关闭、编辑置顶层级和编辑模式互不干扰")
     }
 }

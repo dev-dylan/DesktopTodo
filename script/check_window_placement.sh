@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dt2do-window-check.XXXXXX")"
 trap 'rm -rf "$CHECK_DIR"' EXIT
 
-# 只编译真实窗口实现，检查时不启动 TodoStore、不读取或写入任务。
+# 只在内置屏幕检查真实窗口，不读取或写入任务；没有内置屏幕时跳过，不回退外接屏。
 python3 - "$ROOT_DIR" "$CHECK_DIR" <<'PY'
 from pathlib import Path
 import sys

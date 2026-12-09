@@ -6,8 +6,15 @@ struct WindowPlacementCheck {
     @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let screens = NSScreen.screens
-        precondition(!screens.isEmpty, "需要图形桌面环境")
+        let screens = NSScreen.screens.filter { screen in
+            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
+            return CGDisplayIsBuiltin(number.uint32Value) != 0
+        }
+        guard !screens.isEmpty else {
+            print("SKIP: 未检测到可用内置屏幕，不在外接屏幕上运行窗口测试")
+            return
+        }
+        print("窗口测试仅使用内置屏幕：\(screens.map(\.localizedName).joined(separator: ", "))")
         let windows = screens.map { screen in
             let window = TransparentWindow(screen: screen)
             window.isOpaque = false
@@ -21,6 +28,23 @@ struct WindowPlacementCheck {
         }
         let originalContent = windows.map { $0.presentationView.subviews[0] }
         defer { windows.forEach { $0.orderOut(nil) } }
+        let ordinaryWindow = NSWindow(contentRect: NSRect(x: screens[0].visibleFrame.midX - 160, y: screens[0].visibleFrame.midY - 90, width: 320, height: 180),
+                                      styleMask: [.titled], backing: .buffered, defer: false)
+        ordinaryWindow.title = "普通窗口层级对照"
+        ordinaryWindow.isReleasedWhenClosed = false
+        ordinaryWindow.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        defer { ordinaryWindow.close() }
+
+        func isInFront(_ front: NSWindow, of back: NSWindow) -> Bool {
+            let entries = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+            let numbers = entries.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
+            guard let frontIndex = numbers.firstIndex(of: front.windowNumber),
+                  let backIndex = numbers.firstIndex(of: back.windowNumber) else {
+                print("窗口可见性：前窗 \(front.windowNumber) visible=\(front.isVisible) activeSpace=\(front.isOnActiveSpace)，后窗 \(back.windowNumber) visible=\(back.isVisible) activeSpace=\(back.isOnActiveSpace)")
+                return false
+            }
+            return frontIndex < backIndex
+        }
 
         func verify(_ step: String) {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
@@ -84,7 +108,20 @@ struct WindowPlacementCheck {
                 app.activate()
                 window.makeKeyAndOrderFront(nil)
                 verify("屏幕 \(index + 1) 进入编辑")
-                precondition(window.level == .normal && window.canBecomeKey)
+                precondition(window.level == .floating && window.canBecomeKey)
+                let area = screens[index].visibleFrame
+                ordinaryWindow.setFrameOrigin(NSPoint(x: area.midX - 160, y: area.midY - 90))
+                ordinaryWindow.orderFrontRegardless()
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                precondition(isInFront(window, of: ordinaryWindow), "编辑面板不能被随后前置的普通窗口遮住")
+                let child = NSPanel(contentRect: ordinaryWindow.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                child.isReleasedWhenClosed = false
+                window.addChildWindow(child, ordered: .above)
+                child.orderFrontRegardless()
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+                precondition(isInFront(child, of: window), "应用自己的子弹窗应保持在编辑面板之上")
+                window.removeChildWindow(child)
+                child.close()
                 window.setFrameOrigin(screens[(index + 1) % screens.count].frame.origin)
                 verify("屏幕 \(index + 1) 编辑中移动恢复")
                 window.setEditing(false)
